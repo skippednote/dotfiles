@@ -121,11 +121,11 @@
     "skills-skippednote": {
       "flake": false,
       "locked": {
-        "lastModified": 1795429475,
-        "narHash": "sha256-GReaw02NY3QP73J1Sm9rVeugGKnCyTckYHsiS5Pv+3I=",
+        "lastModified": 1796520885,
+        "narHash": "sha256-9INaFkwNwVpoNK8cFRUoTg4dP6jWtABDY2n3ok51+CI=",
         "owner": "skippednote",
         "repo": "skills",
-        "rev": "8102078fa4c88de84439de458e7ddd1611cf05c5",
+        "rev": "a3530746a598f6d26bb537a5bccdde885dcac4d5",
         "type": "github"
       },
       "original": {

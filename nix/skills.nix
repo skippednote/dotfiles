@@ -17,6 +17,7 @@
       "datadog-triage"
       "doc"
       "engagement-init"
+      "no-slop"
       "retro"
       "slack-send"
       "ticket"
