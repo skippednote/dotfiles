@@ -26,8 +26,10 @@ make_stubs() {
   # each scenario is pretending to be.
   printf '#!/bin/bash\necho "%s"\n' "${FAKE_HOST:-skippednote}" > "$d/scutil"
   chmod +x "$d/scutil"
-  # The profile's user is checked against `id -un`; on CI that is "runner".
-  printf '#!/bin/bash\necho "%s"\n' "${FAKE_USER:-skippednote}" > "$d/id"
+  # The profile's user is checked against `id -un` (on CI that is "runner"),
+  # and `id -Gn` must include admin.
+  printf '#!/bin/bash\nif [ "$1" = "-Gn" ]; then echo "staff %s"; else echo "%s"; fi\n' \
+    "${FAKE_GROUPS:-admin}" "${FAKE_USER:-skippednote}" > "$d/id"
   chmod +x "$d/id"
   # `git clone URL DEST` leaves a bootstrap.sh at DEST that only records how
   # it was re-executed, which is all the relocation scenario needs to see.
@@ -98,11 +100,13 @@ run_case() {
     FAIL=$((FAIL + 1))
   fi
   chmod +x "$dir/bootstrap.sh"
-  # The profile menu reads host names from nix/hosts and users from flake.nix.
+  # The profile menu reads host names from nix/hosts and users from flake.nix;
+  # the dotfile check reads nix/users.
   mkdir -p "$dir/nix"
-  cp -R "$REPO/nix/hosts" "$dir/nix/"
+  cp -R "$REPO/nix/hosts" "$REPO/nix/users" "$dir/nix/"
   cp "$REPO/flake.nix" "$dir/"
   [ "${NIX_PROFILE:-0}" = "1" ] && printf '#!/bin/bash\n' > "$dir/nixprofile.sh"
+  [ -n "${EXISTING_DOTFILE:-}" ] && echo "mine" > "$dir/home/$EXISTING_DOTFILE"
   # DOTFILES_DIR is where bootstrap.sh insists on running from; pointing it
   # at the case directory makes the copy count as the canonical clone.
   ( export PATH="$dir/bin:/usr/bin:/bin"; export HOME="$dir/home"; cd "$dir" || exit 1
@@ -181,6 +185,24 @@ D=$BASE/elsewhere
 assert "clones the repo"           present "git clone https://github.com/skippednote/dotfiles.git" "$D/calls.log"
 assert "re-runs from the clone"    present "reexec skippednote" "$D/calls.log"
 assert "no switch from the stray copy" absent "darwin-rebuild" "$D/calls.log"
+
+echo "SCENARIO 9: not an administrator"
+XCODE_PRESENT=1 NIX_PRESENT=1 NIX_PROFILE=1 FAKE_GROUPS=everyone run_case notadmin
+D=$BASE/notadmin
+assert "says why"        present "is not an administrator" "$D/out.log"
+assert "does not switch" absent  "darwin-rebuild" "$D/calls.log"
+assert "exit 1"          present "^1$" "$D/exit"
+
+# No terminal in the harness, so this is the "cannot ask" path: it must stop
+# and name the file, not move it and not carry on into a failing switch.
+echo "SCENARIO 10: an existing ~/.zshrc would be replaced, nobody to ask"
+XCODE_PRESENT=1 NIX_PRESENT=1 NIX_PROFILE=1 EXISTING_DOTFILE=.zshrc run_case dotfile
+D=$BASE/dotfile
+assert "names the file"      present "~/.zshrc" "$D/out.log"
+assert "leaves it in place"  present "mine" "$D/home/.zshrc"
+assert "does not install nix" absent "install.determinate.systems" "$D/calls.log"
+assert "does not switch"     absent  "darwin-rebuild" "$D/calls.log"
+assert "exit 1"              present "^1$" "$D/exit"
 
 echo ""
 echo "════ $PASS passed, $FAIL failed ════"

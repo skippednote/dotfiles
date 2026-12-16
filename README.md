@@ -82,6 +82,14 @@ The clone path matters: `home.nix` links dotfiles out of the worktree at
 `~/Code/personal/dotfiles`, so bootstrap refuses to switch from anywhere
 else. It also refuses a profile that belongs to a different macOS account.
 
+Before the first switch it checks the Mac and asks about anything in the
+way: an account that is not an administrator, existing dotfiles the links
+would replace (offered a rename to `<name>.before-dotfiles`), Homebrew
+packages the switch would uninstall (default: stop), apps installed by hand
+that a cask would collide with (offered `brew --adopt`, or the Trash), and
+App Store apps that need a signed-in Apple ID (opens the App Store and
+waits). Without a terminal to ask in, it stops and says what is wrong.
+
 ### Profiles
 
 | Host          | User          | Profiles               |
