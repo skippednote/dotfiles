@@ -30,6 +30,7 @@ _:
       # On my tailnet, so I can reach this machine for support.
       "tailscale-app"
       "whatsapp"
+      "wispr-flow"
       "zed"
       "zoom"
     ];
