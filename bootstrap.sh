@@ -325,20 +325,41 @@ sudo "$NIX_BIN" run --inputs-from "$DIR" nix-darwin#darwin-rebuild -- \
   switch --flake "$DIR#$HOST"
 
 echo
-echo "Bootstrap complete. Still to do by hand:"
+echo "==> Finishing up"
+# Sign-ins need her own credentials, and 1Password's SSH agent has no setting
+# a script can flip, so these cannot be done for her. In a terminal they are
+# walked through one at a time: open the app, say what to click, wait.
+# Without one, they are printed as a list instead.
 n=1
-step() {
-  echo "  $n. $1"
+finish() { # app-to-open (or ""), instructions
+  if [ -t 0 ]; then
+    echo "  $n. $2"
+    [ -n "$1" ] && { open -a "$1" 2>/dev/null || echo "     (could not open $1 - open it yourself)"; }
+    read -r -p "     Press Enter when done. " _
+  else
+    echo "  $n. $2"
+  fi
   n=$((n + 1))
 }
 if declared_cask 1password; then
-  step "Open 1Password, sign in, and turn on the SSH agent (Settings > Developer)."
+  finish 1Password "1Password is opening: sign in, then Settings > Developer > turn on 'Use the SSH agent'."
 fi
 if declared_cask tailscale-app; then
-  step "Open Tailscale and sign in, so this Mac joins the tailnet."
+  finish Tailscale "Tailscale is opening: sign in from its menu bar icon, so this Mac joins the tailnet."
 fi
 if [ "$WANT_USER" = skippednote ]; then
-  step "Restore from 1Password: ~/.ssh keys, ~/.aws, ~/.kube, ~/.config/gcloud, ~/.gnupg, ~/.codex/auth.json"
+  finish "" "Restore from 1Password: ~/.ssh keys, ~/.aws, ~/.kube, ~/.config/gcloud, ~/.gnupg, ~/.codex/auth.json"
 fi
-step "Log out and back in so every macOS setting takes effect."
-step "From now on: cd ~/Code/personal/dotfiles && git pull && make switch"
+
+echo
+echo "From now on: cd ~/Code/personal/dotfiles && git pull && make switch"
+
+# Dock, keyboard and some other settings only apply to a new login session.
+rc=0
+ask "Log out now so every setting takes effect? Save open work first." Y || rc=$?
+if [ "$rc" -eq 0 ]; then
+  osascript -e 'tell application "System Events" to log out' >/dev/null 2>&1 || \
+    echo "    Could not log out automatically - use the Apple menu > Log Out."
+else
+  echo "    Log out and back in when convenient; some settings wait for it."
+fi

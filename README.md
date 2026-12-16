@@ -104,15 +104,16 @@ people link is one file in `home/`, so an edit reaches both machines.
 
 ### Aliya's laptop
 
-1. Sign in as `aliya`, run the one-liner above, pick `aliyabook`.
-2. Open 1Password, sign in, enable the SSH agent (Settings > Developer).
-3. To sign commits: put her public key in
+1. Sign in as `aliya`, run the one-liner above, pick `aliyabook`, and
+   answer its questions. It opens the App Store, 1Password and Tailscale
+   when it needs her to sign in, and offers to log out at the end.
+2. To sign commits: put her public key in
    `home/.config/git/host-aliyabook.conf` (`signingkey`, then uncomment
    `gpgsign`) and add her to `home/.config/git/allowed_signers`.
-4. Day to day: `cd ~/Code/personal/dotfiles && git pull && make switch`.
+3. Day to day: `cd ~/Code/personal/dotfiles && git pull && make switch`.
 
 **This has never run on genuinely bare hardware.** `make test` covers its
-control flow across four simulated machine states, but the real installer and
+control flow across ten simulated machine states, but the real installer and
 `darwin-rebuild` on a virgin machine are untested.
 
 ## How dotfiles are linked
