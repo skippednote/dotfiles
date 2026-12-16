@@ -84,11 +84,10 @@ in
     };
 
     # ── selfhost daemons
+    # health-events and zerodha-reauth used to carry their own Homebrew-only
+    # PATH, which is the pattern the header warns about. They take agentPath
+    # now, a superset of it with the Nix profiles first.
     "com.skippednote.health-events".serviceConfig = {
-      EnvironmentVariables = {
-        HOME = "/Users/skippednote";
-        PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin";
-      };
       KeepAlive = true;
       Label = "com.skippednote.health-events";
       ProgramArguments = [
@@ -111,10 +110,6 @@ in
       StandardOutPath = "/Users/skippednote/selfhost/logs/triggers.log";
     };
     "com.skippednote.zerodha-reauth".serviceConfig = {
-      EnvironmentVariables = {
-        HOME = "/Users/skippednote";
-        PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin";
-      };
       KeepAlive = true;
       Label = "com.skippednote.zerodha-reauth";
       ProgramArguments = [

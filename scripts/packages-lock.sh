@@ -31,7 +31,8 @@ trap 'rm -f "$TMP"' EXIT
     # parseDrvName strips the version from packages that have no pname -
     # python3-3.14.7-env was the one such entry, and it made the lock churn
     # on every python bump, which the header explicitly says it should not.
-    nix eval --raw ".#darwinConfigurations.$host.config.home-manager.users.skippednote.home.packages" \
+    user=$(nix eval --raw ".#darwinConfigurations.$host.config.system.primaryUser")
+    nix eval --raw ".#darwinConfigurations.$host.config.home-manager.users.$user.home.packages" \
       --apply 'ps: builtins.concatStringsSep "\n" (
         map (p: p.pname or (builtins.parseDrvName p.name).name) ps)' |
       grep -vE '^(hm-session-vars\.sh|home-configuration-reference-manpage)$' |

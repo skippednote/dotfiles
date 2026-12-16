@@ -1,39 +1,17 @@
 # skippednote: the personal development laptop.
-{ pkgs, ... }:
+_:
 
 {
-  imports = [ ../agents/skippednote/press-backup.nix ];
+  imports = [
+    ../agents/skippednote/press-backup.nix
+    ../modules/desktop.nix
+    ../users/skippednote/defaults.nix
+  ];
 
-  networking.computerName = "skippednote";
-  networking.hostName = "skippednote";
-  networking.localHostName = "skippednote";
-
-  # Replaces the font-fira-code-nerd-font cask. Not shared: a terminal font
-  # earns nothing on a machine reached over SSH.
-  fonts.packages = [ pkgs.nerd-fonts.fira-code ];
-
-  system.defaults = {
-    # Native tiling off; Rectangle handles window management.
-    WindowManager = {
-      GloballyEnabled = false;
-      EnableTiledWindowMargins = false;
-      EnableTilingByEdgeDrag = false;
-      EnableTilingOptionAccelerator = false;
-      EnableTopTilingByEdgeDrag = false;
-      HideDesktop = true;
-    };
-
-    CustomUserPreferences = {
-      "com.knollsoft.Rectangle" = {
-        launchOnLogin = true;
-        hideMenubarIcon = true;
-        alternateDefaultShortcuts = true;
-        allowAnyShortcut = true;
-        subsequentExecutionMode = 1;
-      };
-      # Cmd+Space, replacing Spotlight.
-      "com.raycast.macos".raycastGlobalHotkey = "Command-49";
-    };
+  networking = {
+    computerName = "skippednote";
+    hostName = "skippednote";
+    localHostName = "skippednote";
   };
 
   homebrew = {

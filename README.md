@@ -69,17 +69,51 @@ Two things generations do not undo: Homebrew removals
 ## Fresh machine
 
 ```bash
-git clone https://github.com/skippednote/dotfiles.git ~/Code/personal/dotfiles
-cd ~/Code/personal/dotfiles
-./bootstrap.sh
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/skippednote/dotfiles/main/bootstrap.sh)"
 ```
 
-Four steps: Xcode CLI tools, Determinate Nix, Homebrew, first switch. The
-clone path matters: `home.nix` links dotfiles out of the worktree at
-`~/Code/personal/dotfiles`.
+It installs the Xcode CLI tools, clones this repo to
+`~/Code/personal/dotfiles`, asks which profile to apply (one per file in
+`nix/hosts/`), then installs Determinate Nix and Homebrew and does the first
+switch. From an existing clone, `make bootstrap` does the same;
+`make bootstrap PROFILE=<host>` skips the question.
+
+The clone path matters: `home.nix` links dotfiles out of the worktree at
+`~/Code/personal/dotfiles`, so bootstrap refuses to switch from anywhere
+else. It also refuses a profile that belongs to a different macOS account.
+
+Before the first switch it checks the Mac and asks about anything in the
+way: an account that is not an administrator, existing dotfiles the links
+would replace (offered a rename to `<name>.before-dotfiles`), Homebrew
+packages the switch would uninstall (default: stop), apps installed by hand
+that a cask would collide with (offered `brew --adopt`, or the Trash), and
+App Store apps that need a signed-in Apple ID (opens the App Store and
+waits). Without a terminal to ask in, it stops and says what is wrong.
+
+### Profiles
+
+| Host          | User          | Profiles               |
+|---------------|---------------|------------------------|
+| `skippednote` | `skippednote` | common + dev           |
+| `skippedbook` | `skippednote` | common + ops           |
+| `aliyabook`   | `aliya`       | base + aliya           |
+
+Per-person files live in `nix/users/<user>/` (which dotfiles are linked,
+personal macOS defaults); shared ones in `nix/modules/`. A dotfile both
+people link is one file in `home/`, so an edit reaches both machines.
+
+### Aliya's laptop
+
+1. Sign in as `aliya`, run the one-liner above, pick `aliyabook`, and
+   answer its questions. It opens the App Store, 1Password and Tailscale
+   when it needs her to sign in, and offers to log out at the end.
+2. To sign commits: put her public key in
+   `home/.config/git/host-aliyabook.conf` (`signingkey`, then uncomment
+   `gpgsign`) and add her to `home/.config/git/allowed_signers`.
+3. Day to day: `cd ~/Code/personal/dotfiles && git pull && make switch`.
 
 **This has never run on genuinely bare hardware.** `make test` covers its
-control flow across four simulated machine states, but the real installer and
+control flow across ten simulated machine states, but the real installer and
 `darwin-rebuild` on a virgin machine are untested.
 
 ## How dotfiles are linked

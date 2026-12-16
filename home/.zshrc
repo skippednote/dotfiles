@@ -3,7 +3,8 @@
 # ------------------------------------------------------------------------------
 export ATUIN_NOBIND=true
 export GOPATH=$HOME/.go
-export EDITOR="nvim"
+# nvim where installed (not on aliyabook), plain vim otherwise.
+if (( $+commands[nvim] )); then export EDITOR="nvim"; else export EDITOR="vim"; fi
 export _ZO_DOCTOR=0
 
 # ------------------------------------------------------------------------------
@@ -84,9 +85,9 @@ alias cat="bat"
 alias d="cd ~/Code/personal/dotfiles"
 alias g="git"
 alias k="kubectl"
-alias e="nvim"
-alias v="nvim"
-alias vim="nvim"
+alias e="$EDITOR"
+alias v="$EDITOR"
+(( $+commands[nvim] )) && alias vim="nvim"
 alias tf="terraform"
 # ------------------------------------------------------------------------------
 # 4Cs

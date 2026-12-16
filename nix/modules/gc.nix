@@ -7,7 +7,7 @@
 #
 # A system-level launchd daemon rather than a user agent, because deleting
 # generations needs root.
-{ pkgs, ... }:
+_:
 
 {
   launchd.daemons.nix-gc = {
@@ -36,9 +36,15 @@
     #
     # Keeps the last 5 generations - far more than the "did the last switch
     # break something" window generations actually get used for.
+    #
+    # Determinate's own nix, not pkgs.nix: the daemon and the store belong to
+    # it, and nixpkgs' client warned about eval-cores and lazy-trees on every
+    # run and would stop working outright on a store schema it does not know.
+    #
+    # pipefail, or `| tail` reports success for a gc that failed.
     script = ''
-      set -eu
-      export PATH=${pkgs.nix}/bin:$PATH
+      set -euo pipefail
+      export PATH=/nix/var/nix/profiles/default/bin:$PATH
       echo "=== $(date) ==="
       nix-env --profile /nix/var/nix/profiles/system --delete-generations +5
       nix store gc --verbose 2>&1 | tail -5
