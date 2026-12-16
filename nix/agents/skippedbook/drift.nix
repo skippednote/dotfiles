@@ -29,8 +29,8 @@ _:
     StandardOutPath = "/Users/skippednote/selfhost/logs/dotfiles-drift.log";
     StandardErrorPath = "/Users/skippednote/selfhost/logs/dotfiles-drift.log";
 
-    # nix is needed for the generation and atuin-pin checks; without it those
-    # two are skipped and the check silently becomes weaker.
+    # nix is needed for the generation check; without it that check is
+    # skipped and the drift report silently becomes weaker.
     EnvironmentVariables = {
       PATH = "/etc/profiles/per-user/skippednote/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/usr/bin:/bin:/usr/sbin:/sbin";
       HOME = "/Users/skippednote";
