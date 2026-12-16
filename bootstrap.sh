@@ -66,7 +66,12 @@ fi
 # out of ~/Code/personal/dotfiles whatever the flake's own location, so a
 # switch from any other checkout would leave every link pointing at a
 # directory that does not exist.
-if [ "$DIR" != "$(cd "$DOTFILES_DIR" 2>/dev/null && pwd -P)" ]; then
+#
+# DIR is empty under `bash -c "$(curl ...)"`, and so is the resolved
+# DOTFILES_DIR before the clone exists - two empty strings compare equal,
+# which once sent a fresh Mac straight past the clone with no repo at all.
+# So an empty DIR always means "clone and re-run".
+if [ -z "$DIR" ] || [ "$DIR" != "$(cd "$DOTFILES_DIR" 2>/dev/null && pwd -P)" ]; then
   if [ -d "$DOTFILES_DIR/.git" ]; then
     echo "==> using the existing clone at $DOTFILES_DIR"
   else
@@ -81,9 +86,14 @@ fi
 # one shows up here as soon as it exists.
 HOSTS=()
 for f in "$DIR"/nix/hosts/*.nix; do
+  [ -f "$f" ] || continue
   h=$(basename "$f" .nix)
   HOSTS+=("$h")
 done
+if [ "${#HOSTS[@]}" -eq 0 ]; then
+  echo "    no profiles found in $DIR/nix/hosts - is $DIR a complete clone?"
+  exit 1
+fi
 DETECTED=$(scutil --get LocalHostName 2>/dev/null || true)
 HOST="${1:-}"
 if [ -z "$HOST" ] && [ -t 0 ]; then
