@@ -26,6 +26,22 @@ make_stubs() {
   # each scenario is pretending to be.
   printf '#!/bin/bash\necho "%s"\n' "${FAKE_HOST:-skippednote}" > "$d/scutil"
   chmod +x "$d/scutil"
+  # The profile's user is checked against `id -un`; on CI that is "runner".
+  printf '#!/bin/bash\necho "%s"\n' "${FAKE_USER:-skippednote}" > "$d/id"
+  chmod +x "$d/id"
+  # `git clone URL DEST` leaves a bootstrap.sh at DEST that only records how
+  # it was re-executed, which is all the relocation scenario needs to see.
+  cat > "$d/git" <<'EOF2'
+#!/bin/bash
+echo "CALL: git $*" >> "$CALLLOG"
+if [ "$1" = "clone" ]; then
+  mkdir -p "$3/.git"
+  printf '#!/bin/bash\necho "CALL: reexec $*" >> "$CALLLOG"\n' > "$3/bootstrap.sh"
+  chmod +x "$3/bootstrap.sh"
+fi
+exit 0
+EOF2
+  chmod +x "$d/git"
   if [ "${XCODE_PRESENT:-1}" = "0" ]; then
     printf '#!/bin/bash\necho "CALL: xcode-select $*" >> "$CALLLOG"\n[ "$1" = "-p" ] && exit 1\nexit 0\n' > "$d/xcode-select"
   else
@@ -82,9 +98,17 @@ run_case() {
     FAIL=$((FAIL + 1))
   fi
   chmod +x "$dir/bootstrap.sh"
+  # The profile menu reads host names from nix/hosts and users from flake.nix.
+  mkdir -p "$dir/nix"
+  cp -R "$REPO/nix/hosts" "$dir/nix/"
+  cp "$REPO/flake.nix" "$dir/"
   [ "${NIX_PROFILE:-0}" = "1" ] && printf '#!/bin/bash\n' > "$dir/nixprofile.sh"
+  # DOTFILES_DIR is where bootstrap.sh insists on running from; pointing it
+  # at the case directory makes the copy count as the canonical clone.
   ( export PATH="$dir/bin:/usr/bin:/bin"; export HOME="$dir/home"; cd "$dir" || exit 1
-    echo "" | ./bootstrap.sh > "$dir/out.log" 2>&1; echo "$?" > "$dir/exit" )
+    export DOTFILES_DIR="${DOTFILES_AT:-$dir}"
+    # shellcheck disable=SC2086
+    echo "" | ./bootstrap.sh ${ARGS:-} > "$dir/out.log" 2>&1; echo "$?" > "$dir/exit" )
   echo "  exit=$(/bin/cat "$dir/exit")"
 }
 
@@ -127,6 +151,36 @@ XCODE_PRESENT=1 NIX_PRESENT=1 NIX_PROFILE=1 FAKE_HOST=skippedbook run_case book
 D=$BASE/book
 assert "switch targets #skippedbook" present "#skippedbook" "$D/calls.log"
 assert "exit 0"                      present "^0$"               "$D/exit"
+
+echo "SCENARIO 5: Aliya's laptop, profile given as an argument"
+XCODE_PRESENT=1 NIX_PRESENT=1 NIX_PROFILE=1 FAKE_HOST=MacBook-Air FAKE_USER=aliya \
+  ARGS=aliyabook run_case aliya
+D=$BASE/aliya
+assert "switch targets #aliyabook" present "#aliyabook" "$D/calls.log"
+assert "exit 0"                    present "^0$"        "$D/exit"
+
+echo "SCENARIO 6: profile for another person's account is refused"
+XCODE_PRESENT=1 NIX_PRESENT=1 NIX_PROFILE=1 FAKE_USER=skippednote \
+  ARGS=aliyabook run_case wronguser
+D=$BASE/wronguser
+assert "explains the mismatch" present "is for macOS user 'aliya'" "$D/out.log"
+assert "does not switch"       absent  "darwin-rebuild" "$D/calls.log"
+assert "exit 1"                present "^1$" "$D/exit"
+
+echo "SCENARIO 7: unknown profile is refused"
+XCODE_PRESENT=1 NIX_PRESENT=1 NIX_PROFILE=1 ARGS=nosuchhost run_case unknown
+D=$BASE/unknown
+assert "lists the choices" present "choose one of" "$D/out.log"
+assert "does not switch"   absent  "darwin-rebuild" "$D/calls.log"
+assert "exit 1"            present "^1$" "$D/exit"
+
+echo "SCENARIO 8: run from outside the canonical path - clones there and re-runs"
+XCODE_PRESENT=1 NIX_PRESENT=1 NIX_PROFILE=1 ARGS=skippednote \
+  DOTFILES_AT="$BASE/elsewhere-home/Code/personal/dotfiles" run_case elsewhere
+D=$BASE/elsewhere
+assert "clones the repo"           present "git clone https://github.com/skippednote/dotfiles.git" "$D/calls.log"
+assert "re-runs from the clone"    present "reexec skippednote" "$D/calls.log"
+assert "no switch from the stray copy" absent "darwin-rebuild" "$D/calls.log"
 
 echo ""
 echo "════ $PASS passed, $FAIL failed ════"

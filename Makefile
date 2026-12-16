@@ -1,10 +1,18 @@
-.PHONY: switch check update skills-update mas-update test fmt drift packages packages-lock
+.PHONY: bootstrap switch check update skills-update mas-update test fmt drift packages packages-lock
 
 
 # Picked from the machine itself, so `make switch` needs no flag and cannot
 # be pointed at the wrong host by accident.
 HOST := $(shell scutil --get LocalHostName)
 FLAKE := $(shell pwd)
+
+# First run on a Mac, from an existing clone: installs Nix and Homebrew, asks
+# which profile to apply, and does the first switch. On a Mac with nothing
+# yet, use the curl one-liner at the top of bootstrap.sh instead - it clones
+# into ~/Code/personal/dotfiles first. `make bootstrap PROFILE=aliyabook`
+# skips the question.
+bootstrap:
+	@./bootstrap.sh $(PROFILE)
 
 # Apply the configuration. This is the only command needed day to day.
 switch:
@@ -20,8 +28,12 @@ check:
 #
 # There is no global `mise upgrade`: [tools] is empty on both machines, so it
 # would be a no-op. Project tools upgrade inside their own directories.
+#
+# The skills-* inputs are left where they are. They are instructions agents
+# run with my privileges, two of them from other people's repos, so they move
+# only through `make skills-update`, where the change is the whole diff.
 update:
-	@nix flake update
+	@nix flake update $$(nix flake metadata --json | jq -r '.locks.nodes.root.inputs | keys[] | select(startswith("skills-") | not)')
 	@$(MAKE) --no-print-directory switch
 	@brew upgrade
 	@$(MAKE) --no-print-directory packages-lock
