@@ -111,8 +111,14 @@ run_case() {
   # at the case directory makes the copy count as the canonical clone.
   ( export PATH="$dir/bin:/usr/bin:/bin"; export HOME="$dir/home"; cd "$dir" || exit 1
     export DOTFILES_DIR="${DOTFILES_AT:-$dir}"
-    # shellcheck disable=SC2086
-    echo "" | ./bootstrap.sh ${ARGS:-} > "$dir/out.log" 2>&1; echo "$?" > "$dir/exit" )
+    if [ "${CURL_MODE:-0}" = "1" ]; then
+      # shellcheck disable=SC2086
+      echo "" | bash -c "$(cat ./bootstrap.sh)" ${ARGS:-} > "$dir/out.log" 2>&1
+    else
+      # shellcheck disable=SC2086
+      echo "" | ./bootstrap.sh ${ARGS:-} > "$dir/out.log" 2>&1
+    fi
+    echo "$?" > "$dir/exit" )
   echo "  exit=$(/bin/cat "$dir/exit")"
 }
 
@@ -185,6 +191,18 @@ D=$BASE/elsewhere
 assert "clones the repo"           present "git clone https://github.com/skippednote/dotfiles.git" "$D/calls.log"
 assert "re-runs from the clone"    present "reexec skippednote" "$D/calls.log"
 assert "no switch from the stray copy" absent "darwin-rebuild" "$D/calls.log"
+
+# The way a fresh Mac actually runs it: `bash -c "$(curl ...)"`, so there is
+# no script file and no clone yet. This was missed by every other scenario,
+# which all run a file, and it shipped broken: the profile menu showed "1) *".
+echo "SCENARIO 8b: run from curl on a Mac with no clone yet"
+XCODE_PRESENT=1 NIX_PRESENT=1 NIX_PROFILE=1 CURL_MODE=1 \
+  DOTFILES_AT="$BASE/curl-home/Code/personal/dotfiles" run_case curl
+D=$BASE/curl
+assert "clones the repo"        present "git clone https://github.com/skippednote/dotfiles.git" "$D/calls.log"
+assert "re-runs from the clone" present "reexec" "$D/calls.log"
+assert "no empty profile menu"  absent  ") \*" "$D/out.log"
+assert "no switch without a clone" absent "darwin-rebuild" "$D/calls.log"
 
 echo "SCENARIO 9: not an administrator"
 XCODE_PRESENT=1 NIX_PRESENT=1 NIX_PROFILE=1 FAKE_GROUPS=everyone run_case notadmin
