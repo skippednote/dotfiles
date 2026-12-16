@@ -31,5 +31,10 @@
     ".claude/RTK.md".source = link ".claude/RTK.md";
     ".claude/statusline.sh".source = link ".claude/statusline.sh";
     ".local/bin/rtk-claude-hook".source = link ".local/bin/rtk-claude-hook";
+
+    # Rex keybindings. Rex's other settings are preferences, set in
+    # nix/modules/desktop.nix.
+    "Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json".source =
+      link "Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json";
   };
 }

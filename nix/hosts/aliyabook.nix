@@ -25,6 +25,7 @@ _:
       "orbstack"
       "raycast"
       "rectangle"
+      "rex-app@snapshot"
       "slack"
       # On my tailnet, so I can reach this machine for support.
       "tailscale-app"
