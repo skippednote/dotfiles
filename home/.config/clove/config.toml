@@ -1,0 +1,3 @@
+# Clones sit beside the repos they come from: ~/Code/work/bott gets
+# ~/Code/work/worktree/bott/<clone>.
+clone_root = "{repo_parent}/worktree/{repo}"

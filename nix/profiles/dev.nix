@@ -4,6 +4,7 @@
 {
   pkgs,
   agentPkgs,
+  inputs,
   user,
   ...
 }:
@@ -80,9 +81,11 @@
       upsun
       ddev
 
-      # acli is not in nixpkgs - upstream ships only a phar. See
-      # nix/packages/acli.nix.
-      (callPackage ../packages/acli.nix { })
+      # Both vendors call their CLI `acli`. Atlassian's keeps the name;
+      # Acquia's (a phar, not in nixpkgs) installs as `acquia-acli`. See
+      # nix/packages/atlassian-acli.nix and nix/packages/acquia-acli.nix.
+      (callPackage ../packages/atlassian-acli.nix { })
+      (callPackage ../packages/acquia-acli.nix { })
 
       # Disk-usage treemap. Not in nixpkgs; built from source. Upstream is
       # Linux-only but it builds and runs here - except "Move to trash", which
@@ -93,6 +96,10 @@
       # Game-server latency TUI. My own tool; built from the tagged release.
       # See nix/packages/gameping.nix.
       (callPackage ../packages/gameping.nix { })
+
+      # Git worktrees as copy-on-write clones with dependencies warm. Not in
+      # nixpkgs; upstream's released binary. See nix/packages/clove.nix.
+      (callPackage ../packages/clove.nix { })
 
       # Secrets
       _1password-cli # unfree
@@ -112,9 +119,15 @@
 
       # Agents and tooling
       rtk
+      # Spec-driven change workflow; the Contendo repo requires it.
+      openspec
+      # Issue tracker for agents (`bd`). Replaces a hand `nix profile`
+      # install from a local checkout and a stray mise ubi install.
+      beads
     ]
     ++ [
       agentPkgs.codex
       agentPkgs.pi-coding-agent # provides `pi`
+      inputs.workgents.packages.${pkgs.stdenv.hostPlatform.system}.default
     ];
 }

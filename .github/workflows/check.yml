@@ -19,9 +19,10 @@ jobs:
   check:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      # Both actions are pinned to a SHA: a tag or @main is a moving target
+      # with write access to this job. This one is v4.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      # Pinned to a SHA: @main is a moving target with write access to this job.
       - uses: DeterminateSystems/nix-installer-action@b67ad2f0e8376a0bc947db191e4484285b6f5b56
 
       # Evaluates both darwinConfigurations. Catches a bad option name, a
@@ -54,4 +55,15 @@ jobs:
         run: make test
 
       - name: shellcheck
-        run: nix run nixpkgs#shellcheck -- bootstrap.sh scripts/*.sh tests/bootstrap.sh
+        # --inputs-from: the locked nixpkgs, not whatever the registry has.
+        run: nix run --inputs-from . nixpkgs#shellcheck -- bootstrap.sh scripts/*.sh tests/bootstrap.sh
+
+      # Evaluation cannot see a wrong hash or a build that no longer works:
+      # the hand-pinned packages in nix/packages and the claude-code override
+      # used to fail first at `make switch`. Building both hosts catches that
+      # here. Activation is not run, so Homebrew and launchd are untouched.
+      - name: build every host
+        run: |
+          for host in $(nix eval --raw .#darwinConfigurations --apply 'h: builtins.concatStringsSep " " (builtins.attrNames h)'); do
+            nix build --no-link ".#darwinConfigurations.$host.system"
+          done

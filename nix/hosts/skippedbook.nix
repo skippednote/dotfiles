@@ -22,11 +22,15 @@
 
     # Not transcribed from anything - new, and the reason is in the file.
     ../agents/skippedbook/drift.nix
+
+    ../users/skippednote/defaults.nix
   ];
 
-  networking.computerName = "skippedbook";
-  networking.hostName = "skippedbook";
-  networking.localHostName = "skippedbook";
+  networking = {
+    computerName = "skippedbook";
+    hostName = "skippedbook";
+    localHostName = "skippedbook";
+  };
 
   homebrew = {
     # batt is the only one of this machine's 22 tools that nixpkgs does not

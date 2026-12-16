@@ -1,5 +1,6 @@
-# No global tools. Everything global comes from Nix; see
-# nix/profiles/{common,dev,ops}.nix.
+# Shared by both accounts. No global tools here: everything global comes
+# from Nix (nix/profiles/), and the few per-person mise tools live in
+# conf.d/<user>.toml, which mise reads after this file.
 #
 # mise is kept solely for the per-project mise.toml files, which pin exact
 # versions a single nixpkgs revision cannot serve - node 18 is not in
@@ -7,8 +8,6 @@
 # pandoc all differ from what the locked revision provides. A project pin
 # that nixpkgs already serves at the same or a newer version is redundant
 # and belongs in a profile instead, not here.
-[tools]
-
 [settings]
 
 [settings.github]

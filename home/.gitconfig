@@ -1,7 +1,6 @@
-[user]
-  name = Bassam Ismail
-  email = skippednote@gmail.com
-
+# Shared by both accounts. Who is committing lives in
+# ~/.config/git/user.conf (home/.config/git/user-<user>.conf), included at
+# the bottom.
 
 [core]
   fileMode = true
@@ -32,10 +31,6 @@
 [help]
   autocorrect = 1
 
-
-
-[github]
-  user = skippednote
 
 [init]
   defaultBranch = main
@@ -123,8 +118,12 @@
 	helper = 
 	helper = !gh auth git-credential
 
+# Per-person half: name, email, GitHub user.
+[include]
+  path = ~/.config/git/user.conf
+
 # Machine-specific half: commit signing needs 1Password, which is installed
 # on skippednote and not on skippedbook. home-manager links the right file
-# per host, so identity stays shared and only signing diverges.
+# per host, so identity stays per person and only signing diverges.
 [include]
   path = ~/.config/git/host.conf

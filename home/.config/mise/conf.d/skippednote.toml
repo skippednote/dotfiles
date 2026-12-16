@@ -1,0 +1,6 @@
+# My global mise tools, linked for my account only. cargo-dist and
+# cargo-release build with cargo, which Aliya's machine does not have.
+[tools]
+"cargo:cargo-dist" = "0.34.0"
+"cargo:cargo-release" = "latest"
+mitmproxy = "latest"

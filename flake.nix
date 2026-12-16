@@ -18,6 +18,12 @@
     # everything else here.
     nixpkgs-agents.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
+    # My own TUI for turning Jira/GitHub issues into agent sessions. Was a
+    # hand `nix profile install`, invisible to this flake. Follows nixpkgs so
+    # it does not drag a second copy in.
+    workgents.url = "github:skippednote/workgents";
+    workgents.inputs.nixpkgs.follows = "nixpkgs";
+
     # Repos that agent skills are pulled from; nix/skills.nix picks which.
     # My own skills. Tracks main: edits land by pushing there and running
     # `nix flake update skills-skippednote`.
@@ -27,11 +33,6 @@
     };
     skills-mattpocock = {
       url = "github:mattpocock/skills/v1.3.2";
-      flake = false;
-    };
-    # No tags upstream, so this tracks main; flake.lock holds the revision.
-    skills-cloudflare-security-audit = {
-      url = "github:cloudflare/security-audit-skill";
       flake = false;
     };
   };
@@ -46,7 +47,6 @@
       ...
     }:
     let
-      user = "skippednote";
       system = "aarch64-darwin";
 
       # claude-code is unfree, so this needs its own config rather than
@@ -59,11 +59,24 @@
       # `make switch` picks the host from `scutil --get LocalHostName`, which
       # already returns skippednote / skippedbook on the respective machines,
       # so no flag can be got wrong.
+      #
+      # `user` is the macOS account the host belongs to. Everything per-person
+      # (dotfiles, git identity, personal macOS defaults) hangs off it via
+      # nix/users/<user>/, so a host for someone else is one more entry below.
       mkHost =
-        { hostname, profiles }:
+        {
+          hostname,
+          user,
+          profiles,
+        }:
         nix-darwin.lib.darwinSystem {
           specialArgs = {
-            inherit user hostname agentPkgs;
+            inherit
+              user
+              hostname
+              agentPkgs
+              inputs
+              ;
           };
           modules = [
             ./nix/modules/system.nix
@@ -73,10 +86,12 @@
             ./nix/hosts/${hostname}.nix
             home-manager.darwinModules.home-manager
             {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.extraSpecialArgs = { inherit user hostname inputs; };
-              home-manager.users.${user} = import ./nix/modules/home.nix;
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                extraSpecialArgs = { inherit user hostname inputs; };
+                users.${user} = import ./nix/modules/home.nix;
+              };
 
               # No backupFileExtension. It was needed once, for the chezmoi
               # adoption, and left armed afterwards - which is the wrong
@@ -107,10 +122,11 @@
         let
           sourcesOf =
             host:
+            let
+              cfg = self.darwinConfigurations.${host}.config;
+            in
             builtins.attrValues (
-              builtins.mapAttrs (
-                _: f: f.source
-              ) self.darwinConfigurations.${host}.config.home-manager.users.${user}.home.file
+              builtins.mapAttrs (_: f: f.source) cfg.home-manager.users.${cfg.system.primaryUser}.home.file
             );
           all = builtins.concatMap sourcesOf (builtins.attrNames self.darwinConfigurations);
         in
@@ -121,6 +137,7 @@
       darwinConfigurations = {
         skippednote = mkHost {
           hostname = "skippednote";
+          user = "skippednote";
           profiles = [
             ./nix/profiles/common.nix
             ./nix/profiles/dev.nix
@@ -129,9 +146,21 @@
 
         skippedbook = mkHost {
           hostname = "skippedbook";
+          user = "skippednote";
           profiles = [
             ./nix/profiles/common.nix
             ./nix/profiles/ops.nix
+          ];
+        };
+
+        # Aliya's laptop. Shares the base tools and most of the shell setup;
+        # identity, apps and the rest are hers. See nix/users/aliya/.
+        aliyabook = mkHost {
+          hostname = "aliyabook";
+          user = "aliya";
+          profiles = [
+            ./nix/profiles/base.nix
+            ./nix/profiles/aliya.nix
           ];
         };
       };
