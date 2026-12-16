@@ -97,24 +97,4 @@ done < <(find -L "$HOME" -maxdepth 4 \
   done)
 [ "$broken" -eq 0 ] && note "no dangling nix-store links"
 
-# 5. nix/packages/atuin.nix exists only because nixpkgs cannot build 18.21
-#    yet (it needs rustc 1.98). Nothing otherwise notices when that stops
-#    being true, and a hand-pinned hash is a maintenance cost worth dropping
-#    the moment it is unnecessary.
-if command -v nix >/dev/null 2>&1; then
-  ours=$(sed -n 's/.*version = "\(.*\)";/\1/p' "$REPO/nix/packages/atuin.nix" | head -1)
-  # Evaluate the flake's own locked nixpkgs. `nixpkgs#` resolves to whatever
-  # the registry points at - on Determinate that is a weekly channel this
-  # config does not use - so the old form asked about the wrong tree.
-  theirs=$(nix eval --raw ".#darwinConfigurations.$HOST.pkgs.atuin.version" 2>/dev/null)
-  # >= rather than =, or a bump straight to 18.22 would read "still pinned"
-  # forever and the file would never be retired.
-  if [ -n "$theirs" ] &&
-    [ "$(printf '%s\n%s\n' "$ours" "$theirs" | sort -V | tail -1)" = "$theirs" ]; then
-    fail "nixpkgs now has atuin $theirs - delete nix/packages/atuin.nix and use pkgs.atuin"
-  else
-    note "atuin still pinned ($ours; nixpkgs has ${theirs:-?})"
-  fi
-fi
-
 exit "$FAIL"

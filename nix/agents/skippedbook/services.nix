@@ -127,7 +127,7 @@ in
     "sh.atuin.daemon".serviceConfig = {
       Label = "sh.atuin.daemon";
       ProgramArguments = [
-        "${pkgs.callPackage ../../packages/atuin.nix { }}/bin/atuin"
+        "${pkgs.atuin}/bin/atuin"
         "daemon"
         "start"
       ];

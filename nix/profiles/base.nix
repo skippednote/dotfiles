@@ -30,10 +30,9 @@
       # The shared .gitconfig pages through delta.
       delta
 
-      # Upstream's prebuilt 18.21.0, because nixpkgs cannot build it yet
-      # (18.21 needs rustc 1.98 and no revision has it) and its history
-      # database will not downgrade. See nix/packages/atuin.nix.
-      (callPackage ../packages/atuin.nix { })
+      # nixpkgs carries 18.26, past the 18.21 the history database was
+      # migrated to, so the upstream-binary pin is gone.
+      atuin
 
       # Files, text and inspection
       ripgrep

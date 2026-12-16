@@ -22,7 +22,6 @@ nix/profiles/common.nix          tools both machines get
 nix/profiles/dev.nix             skippednote only
 nix/profiles/ops.nix             skippedbook only
 nix/agents/skippedbook/          launchd agents, split by risk
-nix/packages/atuin.nix           upstream binary; nixpkgs cannot build 18.21
 home/                            the real dotfiles, symlinked into $HOME
 nix/modules/gc.nix               weekly store garbage collection
 nix/agents/skippednote/          the press backup agent
