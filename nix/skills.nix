@@ -17,10 +17,10 @@
       "datadog-triage"
       "doc"
       "engagement-init"
-      "retro"
+      "no-slop"
       "slack-send"
       "ticket"
-      "workstream"
+      "worktree"
     ];
   }
   {
@@ -31,20 +31,5 @@
       "grill-me"
       "grilling"
     ];
-  }
-  {
-    input = "skills-mattpocock";
-    dir = "skills/engineering";
-    # improve-codebase-architecture calls codebase-design, domain-modeling
-    # and grilling (above).
-    skills = [
-      "improve-codebase-architecture"
-      "codebase-design"
-      "domain-modeling"
-    ];
-  }
-  {
-    input = "skills-cloudflare-security-audit";
-    skills = [ "security-audit" ];
   }
 ]

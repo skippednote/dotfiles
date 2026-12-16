@@ -8,7 +8,7 @@
 #
 # It runs at 09:05, five minutes after ~/selfhost's own drift check at 09:00,
 # so the two do not compete for the same Telegram topic in the same second.
-{ ... }:
+_:
 
 {
   launchd.user.agents."com.skippednote.dotfiles-drift".serviceConfig = {

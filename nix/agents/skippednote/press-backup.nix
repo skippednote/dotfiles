@@ -14,7 +14,7 @@
 # than root@46.224.90.192 directly: the alias pins an on-disk key and
 # disables the 1Password agent, which would otherwise prompt for approval on
 # a machine nobody is sitting at.
-{ ... }:
+_:
 
 {
   launchd.user.agents."com.skippednote.press-backup".serviceConfig = {
@@ -43,8 +43,10 @@
       PATH = "/etc/profiles/per-user/skippednote/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin";
     };
 
-    # A laptop is asleep at 03:40 more often than not; without this the run
-    # is simply skipped rather than deferred to when it next wakes.
+    # A laptop is asleep at 03:40 more often than not. launchd runs a missed
+    # calendar job once on the next wake, so sleep defers the backup; only a
+    # powered-off machine skips it. RunAtLoad stays off so a login or a
+    # switch does not start one as well.
     RunAtLoad = false;
   };
 }

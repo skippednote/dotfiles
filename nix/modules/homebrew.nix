@@ -7,7 +7,7 @@
 #
 # This declares the bundle only. Homebrew itself stays hand-installed, so
 # taking over a populated /opt/homebrew is not part of this migration.
-{ ... }:
+_:
 
 {
   homebrew = {
@@ -19,11 +19,13 @@
     # the sshpass formula and its tap (likewise), the stale oven-sh/bun tap,
     # and nvm, which has no ~/.nvm and is unused. gopls was also undeclared,
     # and was later dropped entirely for having no consumer.
-    onActivation.cleanup = "zap";
+    onActivation = {
+      cleanup = "zap";
 
-    # Keep activation fast and deterministic. Upgrading is a deliberate act
-    # and belongs in `make update`, not in every switch.
-    onActivation.autoUpdate = false;
-    onActivation.upgrade = false;
+      # Keep activation fast and deterministic. Upgrading is a deliberate act
+      # and belongs in `make update`, not in every switch.
+      autoUpdate = false;
+      upgrade = false;
+    };
   };
 }
