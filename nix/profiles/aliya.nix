@@ -15,6 +15,10 @@
     # Xcode project generation; Xcode itself is an App Store app in the host.
     xcodegen
 
+    # Runtimes. node comes from base.nix. pnpm_10, not pnpm (12.x): the
+    # PADI Pro Shop repo pins pnpm 10 in packageManager.
+    pnpm_10
+
     # Agents and tooling. rtk backs the Claude Code hook linked in
     # nix/users/aliya/home.nix.
     rtk
