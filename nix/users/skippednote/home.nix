@@ -62,6 +62,11 @@
     ".codex/RTK.md".source = link ".codex/RTK.md";
     ".codex/hooks.json".source = link ".codex/hooks.json";
 
+    # Rex keybindings. Rex's other settings are preferences, set in
+    # nix/modules/desktop.nix.
+    "Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json".source =
+      link "Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json";
+
     # Skills, including my own, are linked by ../../modules/skills.nix from
     # the repos listed in nix/skills.nix.
 

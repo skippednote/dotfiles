@@ -39,6 +39,7 @@ _:
       "orbstack"
       "raycast"
       "rectangle"
+      "rex-app@snapshot"
       "slack"
       "tailscale-app"
       "whatsapp"
