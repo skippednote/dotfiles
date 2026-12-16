@@ -198,6 +198,8 @@ assert "exit 1"          present "^1$" "$D/exit"
 echo "SCENARIO 10: an existing ~/.zshrc would be replaced, nobody to ask"
 XCODE_PRESENT=1 NIX_PRESENT=1 NIX_PROFILE=1 EXISTING_DOTFILE=.zshrc run_case dotfile
 D=$BASE/dotfile
+# The output prints the path as ~/.zshrc, so the tilde is literal here.
+# shellcheck disable=SC2088
 assert "names the file"      present "~/.zshrc" "$D/out.log"
 assert "leaves it in place"  present "mine" "$D/home/.zshrc"
 assert "does not install nix" absent "install.determinate.systems" "$D/calls.log"
