@@ -16,6 +16,7 @@ lsd
 mise
 nodejs
 openspec
+pnpm
 ripgrep
 rtk
 starship
@@ -31,6 +32,7 @@ mas
 1password
 claude
 google-chrome
+microsoft-teams
 orbstack
 raycast
 rectangle
@@ -38,6 +40,7 @@ rex-app@snapshot
 slack
 tailscale-app
 whatsapp
+wispr-flow
 zed
 zoom
 

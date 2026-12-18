@@ -22,6 +22,7 @@ _:
       "1password" # also the SSH agent and commit signing
       "claude"
       "google-chrome"
+      "microsoft-teams"
       "orbstack"
       "raycast"
       "rectangle"
