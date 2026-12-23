@@ -14,6 +14,12 @@ _:
   };
 
   homebrew = {
+    # Declared, not just used in a cask name: cleanup = "zap" untaps
+    # anything unlisted.
+    taps = [
+      "axelerant/tap"
+    ];
+
     brews = [
       "mas" # installs masApps below
     ];
@@ -21,6 +27,7 @@ _:
     casks = [
       "1password" # also the SSH agent and commit signing
       "claude"
+      "axelerant/tap/fynn"
       "google-chrome"
       "orbstack"
       "raycast"
