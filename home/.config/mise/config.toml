@@ -12,3 +12,6 @@
 
 [settings.github]
 credential_command = "gh auth token"
+
+[tools]
+java = "temurin-17"

@@ -126,3 +126,7 @@ bindkey '^[OA' atuin-up-search
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:$HOME/.lmstudio/bin"
 # End of LM Studio CLI section
+
+# PADI mobile E2E (Maestro): add MAESTRO_TEST_PASSWORD yourself, never commit it
+export MAESTRO_TEST_USERNAME='padiprodandtech3'
+export PATH="$HOME/.maestro/bin:$PATH"
