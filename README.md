@@ -214,6 +214,24 @@ change — so a byte-equivalent change produces no visible difference in
 `~/Library/LaunchAgents`. The evidence of ownership is
 `/run/current-system/user/Library/LaunchAgents`.
 
+## Foreground wait hook
+
+`~/.local/bin/claude-wait-hook` refuses a Bash call that would sleep or poll in
+the foreground for more than 60s, and says to use `run_in_background` instead.
+Subagents, short bounded loops and calls already in the background pass. Register
+it beside the RTK hook in `~/.claude/settings.json`, under
+`hooks.PreToolUse`:
+
+```json
+{
+  "matcher": "Bash",
+  "hooks": [{ "type": "command", "command": "$HOME/.local/bin/claude-wait-hook" }]
+}
+```
+
+It reads the command text, so a wait hidden in a script or an `ssh` argument gets
+through. Delete the entry to turn it off.
+
 ## Not managed
 
 Installed by hand; reinstall after a fresh setup:
