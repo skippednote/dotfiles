@@ -53,9 +53,11 @@ mas-update:
 	@command -v mas >/dev/null 2>&1 && mas upgrade || echo "  mas not installed on $(HOST); skipped"
 
 
-# Stubbed harness for bootstrap.sh; proves control flow, not behaviour.
+# Stubbed harness for bootstrap.sh (proves control flow, not behaviour), and
+# the wait hook run as Claude Code runs it.
 test:
 	@bash tests/bootstrap.sh
+	@python3 tests/claude_wait_hook.py
 
 # Format the nix files.
 fmt:

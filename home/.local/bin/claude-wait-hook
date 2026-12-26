@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""PreToolUse hook for Bash: deny a foreground command that sits waiting.
+
+A foreground wait loop holds the whole turn until it finishes or hits the tool timeout. Run with
+run_in_background, the same command returns at once and the session is told when it exits.
+
+Errs towards allowing: anything this cannot read with confidence (quoted scripts, heredocs, ssh
+payloads, unparsable input) goes through.
+"""
+
+import json
+import re
+import sys
+
+LIMIT_SECONDS = 60
+# A `for` over a variable or a glob is usually a short list being worked through, not a poll.
+UNKNOWN_FOR_COUNT = 10
+UNITS = {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}
+
+REASON = (
+    "This command can wait in the foreground for more than {limit}s, which holds the turn. "
+    "Run it again with run_in_background: true and end the turn or do other work; you are told when "
+    "it exits. Do not split it into shorter sleeps."
+)
+
+
+def strip_text(command):
+    """Drops heredoc bodies, comments and quoted text, which are data more often than code run here."""
+    command = re.sub(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?^\s*\2\s*$", r"\3", command, flags=re.S | re.M)
+    command = command.replace("\\\n", " ")
+    quoted_or_comment = r"\\.|'[^']*'|\"(?:\\.|[^\"\\])*\"|(?<![^\s;&|(])#[^\n]*"
+    return re.sub(quoted_or_comment, lambda m: "" if m[0].startswith("#") else '""', command, flags=re.S)
+
+
+def seconds(number, unit):
+    return float(number) * UNITS[unit]
+
+
+def sleeps(text):
+    found = re.findall(r"(?:^|[\n;&|({]|\bdo\b|\bthen\b|\belse\b)\s*(?:/(?:usr/)?bin/)?sleep\s+(\d+(?:\.\d+)?)([smhd]?)\b", text)
+    return sum(seconds(*match) for match in found)
+
+
+def iterations(header):
+    """How many times a `for` loop runs, when the header says so. None when it does not."""
+    span = re.search(r"\{(\d+)\.\.(\d+)\}", header) or re.search(r"\bseq\s+(?:(\d+)\s+)?(\d+)\s*\)", header)
+    if span:
+        return abs(int(span[2]) - int(span[1] or 1)) + 1
+    words = re.search(r"\bin\s+([^$`*?;\n]+)$", header.strip(" \t\n;"))
+    return len(words[1].split()) if words else None
+
+
+def worst_wait(command):
+    """The longest the foreground could spend sleeping, in seconds; inf for an open-ended loop."""
+    text = strip_text(command)
+    if re.search(r"\bgh\s+(?:run\s+watch\b|pr\s+checks\b[^\n;&|]*--watch\b)", text):
+        return float("inf")
+    total = 0.0
+    # Innermost loops first, each replaced by nothing once counted. The keywords count only where a command can
+    # start, so `grep -q done log` does not end a loop.
+    start = r"(?:(?<![^\n;&|({])|(?<=\bdo )|(?<=\bthen ))[ \t]*"
+    inner = rf"(?:(?!{start}\b(?:for|while|until|done)\b).)*?"
+    loop = re.compile(rf"{start}\b(for|while|until)\b({inner}){start}\bdo\b({inner}){start}\bdone\b([^\n;|]*)", re.S)
+    while match := loop.search(text):
+        kind, header, body, tail = match.groups()
+        nap = sleeps(body) + sleeps("\n" + header)
+        backgrounded = re.search(r"(?<![&>])&(?![&>0-9])", tail)
+        # `while read` works through its input and ends with it.
+        reads_input = kind == "while" and re.match(r"\s*(?:\w+=\S*\s+)*read\b", header)
+        if nap and not backgrounded and not reads_input:
+            count = (iterations(header) or UNKNOWN_FOR_COUNT) if kind == "for" else None
+            total += nap * count if count else float("inf")
+        # Leave any sleep the tail holds in place for the count below.
+        text = text[: match.start()] + " " + tail + text[match.end() :]
+    # A backgrounded sleep costs the foreground nothing.
+    text = re.sub(r"\bsleep\s+[\d.]+[smhd]?\b(?=[^\n;&|]*(?<![&>])&(?![&>0-9]))", " ", text)
+    return total + sleeps(text)
+
+
+def bounded_by_caller(command, tool_input):
+    """True when the tool timeout or a leading `timeout N` already caps the wait at the limit."""
+    timeout_ms = tool_input.get("timeout")
+    if isinstance(timeout_ms, (int, float)) and timeout_ms <= LIMIT_SECONDS * 1000:
+        return True
+    wrapper = re.match(r"\s*g?timeout\s+(?:-\S+\s+)*(\d+)([smhd]?)\s", command)
+    # Only when the wrapper covers the whole command.
+    return bool(wrapper) and seconds(*wrapper.groups()) <= LIMIT_SECONDS and not re.search(r"[;\n]|&&|\|\|", strip_text(command))
+
+
+def should_deny(event):
+    tool_input = event.get("tool_input") or {}
+    command = tool_input.get("command")
+    if event.get("tool_name") != "Bash" or not isinstance(command, str):
+        return False
+    # A subagent that ends its turn to wait hands an unfinished job back to its caller.
+    if event.get("agent_id") or tool_input.get("run_in_background") is True:
+        return False
+    return not bounded_by_caller(command, tool_input) and worst_wait(command) > LIMIT_SECONDS
+
+
+def main():
+    try:
+        deny = should_deny(json.load(sys.stdin))
+    except Exception:  # A broken hook must never stop a command.
+        return
+    if deny:
+        json.dump(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": REASON.format(limit=LIMIT_SECONDS),
+                }
+            },
+            sys.stdout,
+        )
+
+
+if __name__ == "__main__":
+    main()

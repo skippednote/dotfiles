@@ -81,5 +81,6 @@
     # is tracked 755.
     ".local/bin/imgcat".source = link ".local/bin/imgcat";
     ".local/bin/rtk-claude-hook".source = link ".local/bin/rtk-claude-hook";
+    ".local/bin/claude-wait-hook".source = link ".local/bin/claude-wait-hook";
   };
 }
